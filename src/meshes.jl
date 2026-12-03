@@ -110,36 +110,13 @@ end
 ###################################
 
 
-using PyCall
+"""
+    example_mesh_from_capytaine(resolution=4)
 
-function example_mesh_from_capytaine(resolution=4)
-    cpt = pyimport("capytaine")
-    radius = 1.0
-    resolution = (resolution, resolution)
-    return cpt.mesh_sphere(radius=radius, center=(0, 0, 0), resolution=resolution, name="floating sphere").immersed_part()
-end
-
-function Mesh(mesh::PyObject)
-    mesh = Mesh(
-        mesh.vertices, mesh.faces, 
-        mesh.faces_centers, mesh.faces_normals, mesh.faces_areas, mesh.faces_radiuses,mesh.nb_vertices,mesh.nb_faces
-    )
-    return mesh
-end
-
-function StaticArraysMesh(mesh::PyObject)
-    mesh = StaticArraysMesh(
-        [SVector(v[1], v[2], v[3]) for v in eachrow(mesh.vertices)],
-        [SVector(f[1], f[2], f[3], f[4]) .+ 1 for f in eachrow(mesh.faces)],
-        [SVector(c[1], c[2], c[3]) for c in eachrow(mesh.faces_centers)],
-        [SVector(n[1], n[2], n[3]) for n in eachrow(mesh.faces_normals)],
-        mesh.faces_areas,
-        mesh.faces_radiuses,
-        mesh.nb_vertices,
-        mesh.nb_faces
-    )
-    return mesh
-end
+Immersed half of a unit Capytaine sphere, as a `PyObject`. Needs `using PyCall`;
+`Mesh(::PyObject)` and `StaticArraysMesh(::PyObject)` come with it.
+"""
+function example_mesh_from_capytaine end
 
 # `Mesh` stores 0-based faces (Capytaine convention). StaticArraysMesh is 1-based.
 # Dual eltypes stay Dual (ForwardDiff through Capytaine meshers seeds Dual fields

@@ -47,7 +47,6 @@ using ..MarineHydro: Mesh, StaticArraysMesh, _mesh_to_smesh, _mesh_to_smesh_impl
 using ChainRulesCore
 using ChainRulesCore: NoTangent, ZeroTangent, AbstractZero, unthunk
 using LinearAlgebra: dot
-using PyCall
 using ForwardDiff
 using ForwardDiff: Dual, value, partials, npartials, Partials
 using StaticArrays: SVector
@@ -59,7 +58,6 @@ const _MESH_FD_FIELDS = (:vertices, :centers, :normals, :areas, :radii)
 _as_mesh(m::Mesh) = Mesh(
     float.(m.vertices), Int.(m.faces), float.(m.centers), float.(m.normals),
     float.(m.areas), float.(m.radii), m.nvertices, m.nfaces)
-_as_mesh(m::PyObject) = _as_mesh(Mesh(m))
 
 function _zero_mesh_like(m::Mesh)
     return Mesh(zero(m.vertices), m.faces, zero(m.centers), zero(m.normals),
@@ -80,7 +78,6 @@ function _fd_geom(m::Mesh)
     return _as_mesh(m)
 end
 _fd_geom(m::StaticArraysMesh) = m
-_fd_geom(m::PyObject) = _as_mesh(m)
 
 function _smesh_scale_diff(sp::StaticArraysMesh, sm::StaticArraysMesh, den)
     verts = [(sp.vertices[i] - sm.vertices[i]) / den for i in eachindex(sp.vertices)]
@@ -635,14 +632,13 @@ geometry gets its own rules.
 function make_sphere_mesher(; resolution::Integer=6, center=(0.0, 0.0, 0.0), h::Real=_DEFAULT_H)
     res = (Int(resolution), Int(resolution))
     c0 = (float(center[1]), float(center[2]), float(center[3]))
-    function mesher(radius::Real)
-        cpt = pyimport("capytaine")
-        raw = cpt.mesh_sphere(
-            name="sphere", radius=float(radius), center=c0, resolution=res,
-        ).immersed_part()
-        return _as_mesh(raw)
-    end
+    mesher(radius::Real) = _as_mesh(_capytaine_sphere(float(radius), c0, res))
     return FDMesher(mesher, float(h))
+end
+
+# Immersed Capytaine sphere as a `Mesh`; defined by the PyCall extension.
+function _capytaine_sphere(radius, center, resolution)
+    error("Capytaine meshes need PyCall: `using PyCall` before calling this.")
 end
 
 # Default sphere (resolution 6), rules installed at load — no Python until called.
